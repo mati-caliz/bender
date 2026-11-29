@@ -11,8 +11,8 @@ import { relative, sep } from "node:path";
 import process from "node:process";
 
 const STANDARD_COPIES = new Set([`scripts${sep}check-coverage.mjs`, `scripts${sep}check-route-js.mjs`]);
-const MIN_TOTAL = { lines: 80, branches: 70 };
-const MIN_PER_FILE = { lines: 50, branches: 45 };
+const MIN_TOTAL = { lines: 90, branches: 80 };
+const MIN_PER_FILE = { lines: 70, branches: 60 };
 const NEXT_PER_FILE = { lines: 70, branches: 60 };
 const FULL_PERCENT = 100;
 const KINDS = ["lines", "branches"];
