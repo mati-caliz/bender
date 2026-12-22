@@ -15,13 +15,22 @@ const IDENTIFIERS_EXTRACTOR = "scripts/identifiers.mjs";
 const ROUTE_JS_CHECK = "scripts/check-route-js.mjs";
 // El ejecutable de una app de Next también lo compila el Dockerfile.
 const NEXT_COMPILATION = "scripts/compile-next.mjs";
+// Lo comparten compile-next.mjs y compile-server.mjs: en cada paquete hay uno solo y no usa todos sus exports.
+const EXECUTABLE_COMPILER = "scripts/compile-executable.mjs";
 // El preload de los tests se lo pasa scripts/run-tests.mjs a bun test, y lee test.config.mjs por su ruta.
 const TEST_PRELOAD = "scripts/test-preload.mjs";
 const TEST_CONFIG = "test.config.mjs";
-const TEST_ENTRIES = existsSync(TEST_PRELOAD) ? [TEST_PRELOAD] : [];
+// Con un script `node --test`, knip ya toma como entrada todo test-*.mjs y declararlo de nuevo es un aviso.
+const usesNodeTestRunner = () =>
+  Object.values(JSON.parse(readFileSync("package.json", "utf8")).scripts ?? {}).some((script) =>
+    script.includes("node --test"),
+  );
+const TEST_ENTRIES = existsSync(TEST_PRELOAD) && !usesNodeTestRunner() ? [TEST_PRELOAD] : [];
 const STANDARD_COPIES = [
   "lint.standard.mjs",
-  ...[IDENTIFIERS_EXTRACTOR, ROUTE_JS_CHECK, NEXT_COMPILATION, TEST_CONFIG].filter((copy) => existsSync(copy)),
+  ...[IDENTIFIERS_EXTRACTOR, ROUTE_JS_CHECK, NEXT_COMPILATION, EXECUTABLE_COMPILER, TEST_CONFIG].filter((copy) =>
+    existsSync(copy),
+  ),
 ];
 
 // El navegador pide el service worker de una PWA al registrarlo: nadie lo importa. Va sólo si el
