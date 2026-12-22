@@ -1,5 +1,6 @@
 packages:
   - .
 allowBuilds:
+  bun: true
   esbuild: true
 fetchMinSpeedKiBps: 0
