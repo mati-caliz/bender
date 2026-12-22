@@ -9,3 +9,4 @@ store/screenshots/raw/
 coverage/
 .stryker-tmp*/
 **/reports/mutation/
+*.tsbuildinfo
