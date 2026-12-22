@@ -13,13 +13,15 @@ import process from "node:process";
 const IDENTIFIERS_EXTRACTOR = "scripts/identifiers.mjs";
 // El tope de JS por ruta (QS-602) lo corre el Dockerfile después de next build. Sólo en apps de Next.
 const ROUTE_JS_CHECK = "scripts/check-route-js.mjs";
+// El ejecutable de una app de Next también lo compila el Dockerfile.
+const NEXT_COMPILATION = "scripts/compile-next.mjs";
 // El preload de los tests se lo pasa scripts/run-tests.mjs a bun test, y lee test.config.mjs por su ruta.
 const TEST_PRELOAD = "scripts/test-preload.mjs";
 const TEST_CONFIG = "test.config.mjs";
 const TEST_ENTRIES = existsSync(TEST_PRELOAD) ? [TEST_PRELOAD] : [];
 const STANDARD_COPIES = [
   "lint.standard.mjs",
-  ...[IDENTIFIERS_EXTRACTOR, ROUTE_JS_CHECK, TEST_CONFIG].filter((copy) => existsSync(copy)),
+  ...[IDENTIFIERS_EXTRACTOR, ROUTE_JS_CHECK, NEXT_COMPILATION, TEST_CONFIG].filter((copy) => existsSync(copy)),
 ];
 
 // El navegador pide el service worker de una PWA al registrarlo: nadie lo importa. Va sólo si el
