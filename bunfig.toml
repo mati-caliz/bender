@@ -73,7 +73,9 @@ ignorePatterns = [
 "@typescript-eslint/no-explicit-any" = "error"
 "@typescript-eslint/no-extra-non-null-assertion" = "error"
 "@typescript-eslint/no-extraneous-class" = ["error", { allowWithDecorator = true }]
-"@typescript-eslint/no-floating-promises" = "error"
+# vi.mock no se espera: Bun lo sube por encima de los imports, y su tipo admite una promesa que con un
+# factory asíncrono resuelve el import, no quien lo llama.
+"@typescript-eslint/no-floating-promises" = ["error", { allowForKnownSafeCalls = [{ from = "package", name = ["mock", "doMock"], package = "bun-types" }] }]
 "@typescript-eslint/no-for-in-array" = "error"
 "@typescript-eslint/no-generated-empty-object-type" = "error"
 "@typescript-eslint/no-implied-eval" = "error"

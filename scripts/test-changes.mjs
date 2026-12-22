@@ -7,7 +7,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const BUN_BINARY = "bun";
+import { BUN_BINARY } from "./test-groups.mjs";
+
 const SHARED_CONFIG_FILES = ["bunfig.toml", "package.json", "test.config.mjs"];
 
 const lines = (command, commandArguments) =>
@@ -18,23 +19,40 @@ const changedFiles = () => [
   ...lines("git", ["ls-files", "--others", "--exclude-standard"]),
 ];
 
-const filesReachedFrom = (preloads, workDirectory) => {
-  const metafile = path.join(workDirectory, "preloads.json");
+// Las rutas de los imports, relativas a la carpeta del paquete, como las escribe el empaquetador de Bun.
+export const importGraphOf = (entries, workDirectory) => {
+  const metafile = path.join(workDirectory, "imports.json");
   execFileSync(BUN_BINARY, [
     "build",
-    ...preloads,
+    ...entries,
     "--target=bun",
     "--packages=external",
     `--metafile=${metafile}`,
-    `--outdir=${path.join(workDirectory, "preloads")}`,
+    `--outdir=${path.join(workDirectory, "imports")}`,
   ]);
-  return Object.keys(JSON.parse(readFileSync(metafile, "utf8")).inputs);
+  return JSON.parse(readFileSync(metafile, "utf8")).inputs;
+};
+
+export const filesReachedFrom = (entries, graph) => {
+  const reached = new Set();
+  const pending = entries.map((entry) => path.normalize(entry));
+  while (pending.length > 0) {
+    const file = pending.pop();
+    if (!reached.has(file) && graph[file] !== undefined) {
+      reached.add(file);
+      pending.push(...graph[file].imports.map((imported) => imported.path));
+    }
+  }
+  return [...reached];
 };
 
 export const sharedFilesChanged = (preloads, workDirectory) => {
   const changed = new Set(changedFiles());
   return (
     changed.size > 0 &&
-    [...SHARED_CONFIG_FILES, ...filesReachedFrom(preloads, workDirectory)].some((file) => changed.has(file))
+    [
+      ...SHARED_CONFIG_FILES,
+      ...filesReachedFrom(preloads, importGraphOf(preloads, workDirectory)),
+    ].some((file) => changed.has(file))
   );
 };

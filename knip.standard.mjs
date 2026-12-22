@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { pathToFileURL } from "node:url";
 
 // lint.standard.mjs lo carga bun lint desde el bunfig.toml, no un import.
 // El extractor de identificadores lo lanza scripts/check_identifiers.py, no un import ni un script
@@ -20,15 +21,38 @@ const EXECUTABLE_COMPILER = "scripts/compile-executable.mjs";
 // El preload de los tests se lo pasa scripts/run-tests.mjs a bun test, y lee test.config.mjs por su ruta.
 const TEST_PRELOAD = "scripts/test-preload.mjs";
 const TEST_CONFIG = "test.config.mjs";
+// Lo carga mutation-runner.mjs en cada corrida de la mutación, también por su ruta.
+const MUTATION_PRELOAD = "scripts/mutation-preload.mjs";
 // Con un script `node --test`, knip ya toma como entrada todo test-*.mjs y declararlo de nuevo es un aviso.
 const usesNodeTestRunner = () =>
   Object.values(JSON.parse(readFileSync("package.json", "utf8")).scripts ?? {}).some((script) =>
     script.includes("node --test"),
   );
-const TEST_ENTRIES = existsSync(TEST_PRELOAD) && !usesNodeTestRunner() ? [TEST_PRELOAD] : [];
+// Los tests y los setups de test.config.mjs los abre run-tests.mjs por su ruta: nadie los importa.
+const TEST_FILES = "**/*.{test,spec}.{ts,tsx,mts,mjs}";
+const testConfig = existsSync(TEST_CONFIG)
+  ? (await import(pathToFileURL(path.resolve(TEST_CONFIG)).href)).default
+  : undefined;
+const TEST_ENTRIES =
+  testConfig === undefined
+    ? []
+    : [
+        ...(testConfig.sharedSetupFiles ?? []),
+        ...(testConfig.domSetupFiles ?? []),
+        ...(usesNodeTestRunner() ? [] : [TEST_PRELOAD]),
+      ];
+// Dos nombres que knip lee como paquetes sin declarar: el módulo "vitest" viene adentro de Bun, y del
+// testRunner "bun" de Stryker deduce un plugin de npm, cuando es el runner propio de mutation-runner.mjs.
+// Y dos que sólo se usan por línea de comandos: jsdom con --environment y Stryker detrás de timeout.
+const declaresJsdom = "jsdom" in (JSON.parse(readFileSync("package.json", "utf8")).devDependencies ?? {});
+const TEST_DEPENDENCIES = [
+  ...(testConfig === undefined ? [] : ["vitest"]),
+  ...(existsSync("stryker.config.mjs") ? ["@stryker-mutator/bun-runner", "@stryker-mutator/core"] : []),
+  ...(declaresJsdom ? ["jsdom"] : []),
+];
 const STANDARD_COPIES = [
   "lint.standard.mjs",
-  ...[IDENTIFIERS_EXTRACTOR, ROUTE_JS_CHECK, NEXT_COMPILATION, EXECUTABLE_COMPILER, TEST_CONFIG].filter((copy) =>
+  ...[IDENTIFIERS_EXTRACTOR, ROUTE_JS_CHECK, NEXT_COMPILATION, EXECUTABLE_COMPILER, TEST_CONFIG, MUTATION_PRELOAD].filter((copy) =>
     existsSync(copy),
   ),
 ];
@@ -160,7 +184,12 @@ export function standardKnipConfig({
   ];
   const scopeOf = (directory) => {
     const entries = entriesOf(directory);
-    return { ...(entries.length > 0 ? { entry: entries } : {}), project: projectOf(directory) };
+    return {
+      ...(entries.length > 0 ? { entry: entries } : {}),
+      // Por el plugin y no en entry, que reemplazaría las entradas que knip descubre solo.
+      ...(testConfig === undefined ? {} : { vitest: { config: [], entry: [TEST_FILES] } }),
+      project: projectOf(directory),
+    };
   };
   const scope =
     workspaceDirectories.length === 0
@@ -174,6 +203,10 @@ export function standardKnipConfig({
     ...scope,
     ignoreExportsUsedInFile: isProductionRun(),
     ignore: [...STANDARD_COPIES, ...GENERATED, ...ignore],
-    ignoreDependencies: [...GENERATOR_DEPENDENCIES, ...ignoreDependencies],
+    ignoreDependencies: [
+      ...GENERATOR_DEPENDENCIES,
+      ...(isProductionRun() ? [] : TEST_DEPENDENCIES),
+      ...ignoreDependencies,
+    ],
   };
 }

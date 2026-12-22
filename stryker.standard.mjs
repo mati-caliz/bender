@@ -1,6 +1,6 @@
 // Estándar de calidad (QS-402, QS-403, QS-404): la mutación de TypeScript con Stryker. Lo copia
 // quality/sync.sh como stryker.standard.mjs y no se edita en el repo: el stryker.config.mjs del repo
-// sólo dice con qué config de Vitest corre y, si quiere, qué mutar.
+// sólo dice, si quiere, qué mutar. Los tests los corre mutation-runner.mjs con `bun test`.
 //
 // Lo que dejó el piloto de conseguilo: sin mutantes estáticos (cada uno corre la suite entera: eran
 // el 33 % de los mutantes y el 93 % del tiempo), incremental para no repetir lo que no cambió, un
@@ -22,6 +22,8 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+
+import { BunTestRunner } from "./scripts/mutation-runner.mjs";
 
 const CONCURRENCY = 2;
 const TEMP_DIR = ".stryker-tmp";
@@ -180,7 +182,10 @@ const isEmptyHookDependencies = ({ node, parent }) =>
   parent.arguments.at(-1) === node &&
   HOOKS_WITH_DEPENDENCIES.has(calledName(parent.callee));
 
+const TEST_RUNNER = "bun";
+
 export const strykerPlugins = [
+  { kind: "TestRunner", name: TEST_RUNNER, factory: () => new BunTestRunner() },
   {
     kind: "Ignore",
     name: EMPTY_HOOK_DEPENDENCIES,
@@ -194,15 +199,14 @@ export const strykerPlugins = [
 ];
 
 /**
- * @param {{ mutate?: string[], vitestConfig: string }} options
+ * @param {{ mutate?: string[] }} options
  */
-export function standardMutationConfig({ mutate, vitestConfig }) {
+export function standardMutationConfig({ mutate } = {}) {
   const { files, incrementalName } = selection(mutate);
   return {
-    testRunner: "vitest",
-    plugins: ["@stryker-mutator/vitest-runner", fileURLToPath(import.meta.url)],
+    testRunner: TEST_RUNNER,
+    plugins: [fileURLToPath(import.meta.url)],
     ignorers: [EMPTY_HOOK_DEPENDENCIES],
-    vitest: { configFile: vitestConfig },
     mutate: files,
     concurrency: CONCURRENCY,
     coverageAnalysis: "perTest",
