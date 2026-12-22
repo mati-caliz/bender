@@ -12,7 +12,7 @@
     "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
     "dev": "concurrently \"node scripts/build-content.mjs --watch\" \"vite build --watch\"",
     "icons": "python3 scripts/generate-icons.py public/icons",
-    "lint": "eslint --max-warnings 0",
+    "lint": "bun lint --no-script",
     "screenshots": "powershell -ExecutionPolicy Bypass -File scripts/fit-screenshots.ps1",
     "screenshots:capture": "playwright test --config playwright.capture.config.ts",
     "test": "vitest run",
@@ -44,7 +44,6 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@stryker-mutator/core": "^10.2.0",
     "@stryker-mutator/vitest-runner": "^10.2.0",
@@ -60,17 +59,9 @@
     "concurrently": "^10.1.0",
     "dependency-cruiser": "^18.9.1",
     "esbuild": "^0.28.2",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-no-unsanitized": "^4.1.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-security": "^4.2.1",
-    "eslint-plugin-sonarjs": "^4.2.3",
-    "globals": "^17.15.0",
     "jsdom": "^31.3.0",
     "knip": "^6.57.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }

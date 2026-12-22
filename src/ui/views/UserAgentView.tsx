@@ -109,8 +109,8 @@ const SentValueCard = ({ userAgent, mutate }: UserAgentPartProps): ReactElement 
     {userAgent.spoofNavigator ? (
       <Notice>
         El spoof de <code>navigator</code> se registra como userscript en <code>document_start</code>, asi que
-        necesita el modo desarrollador. Se aplica por dominio: ignora el filtro de URL y "solo la pestaña
-        activa".
+        necesita el modo desarrollador. Se aplica por dominio: ignora el filtro de URL y “solo la pestaña
+        activa”.
       </Notice>
     ) : (
       <Notice>

@@ -7,15 +7,14 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-// eslint.standard.mjs exporta los límites del estándar para quien los quiera leer, aunque el paquete
-// no los use: sin esto knip los marca, y con --fix les sacaría el export a una copia que no se edita.
+// lint.standard.mjs lo carga bun lint desde el bunfig.toml, no un import.
 // El extractor de identificadores lo lanza scripts/check_identifiers.py, no un import ni un script
 // del package.json. Sólo existe en la raíz del repo.
 const IDENTIFIERS_EXTRACTOR = "scripts/identifiers.mjs";
 // El tope de JS por ruta (QS-602) lo corre el Dockerfile después de next build. Sólo en apps de Next.
 const ROUTE_JS_CHECK = "scripts/check-route-js.mjs";
 const STANDARD_COPIES = [
-  "eslint.standard.mjs",
+  "lint.standard.mjs",
   ...[IDENTIFIERS_EXTRACTOR, ROUTE_JS_CHECK].filter((copy) => existsSync(copy)),
 ];
 
