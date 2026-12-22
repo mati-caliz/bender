@@ -23,11 +23,6 @@ const TEST_PRELOAD = "scripts/test-preload.mjs";
 const TEST_CONFIG = "test.config.mjs";
 // Lo carga mutation-runner.mjs en cada corrida de la mutación, también por su ruta.
 const MUTATION_PRELOAD = "scripts/mutation-preload.mjs";
-// Con un script `node --test`, knip ya toma como entrada todo test-*.mjs y declararlo de nuevo es un aviso.
-const usesNodeTestRunner = () =>
-  Object.values(JSON.parse(readFileSync("package.json", "utf8")).scripts ?? {}).some((script) =>
-    script.includes("node --test"),
-  );
 // Los tests y los setups de test.config.mjs los abre run-tests.mjs por su ruta: nadie los importa.
 const TEST_FILES = "**/*.{test,spec}.{ts,tsx,mts,mjs}";
 const testConfig = existsSync(TEST_CONFIG)
@@ -36,11 +31,7 @@ const testConfig = existsSync(TEST_CONFIG)
 const TEST_ENTRIES =
   testConfig === undefined
     ? []
-    : [
-        ...(testConfig.sharedSetupFiles ?? []),
-        ...(testConfig.domSetupFiles ?? []),
-        ...(usesNodeTestRunner() ? [] : [TEST_PRELOAD]),
-      ];
+    : [...(testConfig.sharedSetupFiles ?? []), ...(testConfig.domSetupFiles ?? []), TEST_PRELOAD];
 // Dos nombres que knip lee como paquetes sin declarar: el módulo "vitest" viene adentro de Bun, y del
 // testRunner "bun" de Stryker deduce un plugin de npm, cuando es el runner propio de mutation-runner.mjs.
 // Y dos que sólo se usan por línea de comandos: jsdom con --environment y Stryker detrás de timeout.
@@ -52,9 +43,14 @@ const TEST_DEPENDENCIES = [
 ];
 const STANDARD_COPIES = [
   "lint.standard.mjs",
-  ...[IDENTIFIERS_EXTRACTOR, ROUTE_JS_CHECK, NEXT_COMPILATION, EXECUTABLE_COMPILER, TEST_CONFIG, MUTATION_PRELOAD].filter((copy) =>
-    existsSync(copy),
-  ),
+  ...[
+    IDENTIFIERS_EXTRACTOR,
+    ROUTE_JS_CHECK,
+    NEXT_COMPILATION,
+    EXECUTABLE_COMPILER,
+    TEST_CONFIG,
+    MUTATION_PRELOAD,
+  ].filter((copy) => existsSync(copy)),
 ];
 
 // El navegador pide el service worker de una PWA al registrarlo: nadie lo importa. Va sólo si el

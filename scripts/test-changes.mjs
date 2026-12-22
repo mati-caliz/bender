@@ -50,9 +50,8 @@ export const sharedFilesChanged = (preloads, workDirectory) => {
   const changed = new Set(changedFiles());
   return (
     changed.size > 0 &&
-    [
-      ...SHARED_CONFIG_FILES,
-      ...filesReachedFrom(preloads, importGraphOf(preloads, workDirectory)),
-    ].some((file) => changed.has(file))
+    [...SHARED_CONFIG_FILES, ...filesReachedFrom(preloads, importGraphOf(preloads, workDirectory))].some(
+      (file) => changed.has(file),
+    )
   );
 };

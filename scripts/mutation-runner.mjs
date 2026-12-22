@@ -6,10 +6,19 @@
 // usan más de mil archivos de test. Éste anota qué mutantes toca cada archivo de test y corre cada mutante
 // en un proceso nuevo, sólo con los archivos que lo tocan.
 import { spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import { filesReachedFrom, importGraphOf } from "./test-changes.mjs";
 import { startTestDatabase } from "./test-database.mjs";
@@ -26,6 +35,26 @@ import {
 const MUTATION_PRELOAD = "./scripts/mutation-preload.mjs";
 const HIT_LIMIT_MESSAGE = "Stryker: Hit count limit reached";
 const REPORTED_OUTPUT_CHARACTERS = 4000;
+
+const PACKAGE_DIRECTORY = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+// Stryker copia sólo el paquete: un test que lee algo de una carpeta hermana (los casos de shared/ en
+// gastronova) no lo encuentra. En un paquete que no es la raíz del repo, las hermanas van enlazadas.
+const linkSiblingFolders = () => {
+  if (process.cwd() === PACKAGE_DIRECTORY || existsSync(path.join(PACKAGE_DIRECTORY, ".git"))) {
+    return;
+  }
+  const sandboxParent = path.dirname(process.cwd());
+  const packageParent = path.dirname(PACKAGE_DIRECTORY);
+  for (const name of readdirSync(packageParent)) {
+    if (name === path.basename(PACKAGE_DIRECTORY) || name.startsWith(".")) continue;
+    try {
+      symlinkSync(path.join(packageParent, name), path.join(sandboxParent, name));
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
+};
 
 const killTree = (child) => {
   try {
@@ -56,6 +85,19 @@ const failedFile = (output, files) =>
     .map((line) => line.trim().replace(/:$/, ""))
     .findLast((line) => files.includes(line)) ?? files[0];
 
+const splitFiles = (groups, belongs) =>
+  groups
+    .map((group) => ({ ...group, files: group.files.filter((file) => belongs(file)) }))
+    .filter((group) => group.files.length > 0);
+
+// El test que mata a un mutante casi siempre está al lado del archivo mutado: corriendo primero esos, los
+// cientos que sólo lo cargan de paso (un setup que toca la base offline) quedan para los que sobreviven.
+const nearestFirst = (groups, mutatedFile) => {
+  const mutatedDirectory = path.dirname(path.relative(process.cwd(), mutatedFile));
+  const isNear = (file) => path.dirname(file) === mutatedDirectory;
+  return [...splitFiles(groups, isNear), ...splitFiles(groups, (file) => !isNear(file))];
+};
+
 export class BunTestRunner {
   #running = new Set();
   #workDirectory = mkdtempSync(path.join(tmpdir(), "mutation-runner-"));
@@ -68,6 +110,7 @@ export class BunTestRunner {
   }
 
   async init() {
+    linkSiblingFolders();
     const config = await readTestConfig();
     this.#env = config.env;
     this.#groups = testGroups(config).filter((group) => group.files.length > 0);
@@ -102,14 +145,10 @@ export class BunTestRunner {
     };
   }
 
-  async mutantRun({ activeMutant, testFilter, timeout, hitLimit }) {
+  async mutantRun({ activeMutant, sandboxFileName, testFilter, timeout, hitLimit }) {
     const deadline = Date.now() + timeout;
-    const groups = this.#groups
-      .map((group) => ({
-        ...group,
-        files: group.files.filter((file) => testFilter?.includes(file) ?? true),
-      }))
-      .filter((group) => group.files.length > 0);
+    const covering = splitFiles(this.#groups, (file) => testFilter?.includes(file) ?? true);
+    const groups = nearestFirst(covering, sandboxFileName);
     const env = {
       MUTATION_ACTIVE_MUTANT: activeMutant.id,
       ...(hitLimit === undefined ? {} : { MUTATION_HIT_LIMIT: String(hitLimit) }),
