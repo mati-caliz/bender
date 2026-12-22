@@ -1,5 +1,10 @@
 # >>> estándar de calidad (quality/sync.sh): no editar a mano
-# bun lint con las reglas del estándar. El porqué de cada decisión está en infra/quality/README.md.
+# bun test y bun lint con las reglas del estándar. El porqué de cada decisión está en infra/quality/README.md.
+[test]
+unstubGlobals = true
+unstubEnvs = true
+clearMocks = true
+
 [lint]
 plugins = ["./lint.standard.mjs"]
 typeAware = true

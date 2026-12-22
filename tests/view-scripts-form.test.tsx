@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActiveTab } from "@/ui/hooks/useActiveTab";
 import { ScriptsView } from "@/ui/views/ScriptsView";
 import type { ToolkitState, UserScript } from "@/types";
@@ -7,6 +7,7 @@ import { installFakeChrome } from "./support/fake-chrome";
 import { stateWith } from "./support/dnr-fixtures";
 import { EMPTY_ACTIVE_TAB, activeTabFor, renderStateful } from "./support/render-ui";
 import { userScriptWith } from "./support/view-helpers";
+import { settleUpdates } from "./support/settle-updates";
 
 vi.mock("@/ui/components/CodeMirrorEditor", () => import("./support/view-code-editor-stub"));
 
@@ -20,6 +21,11 @@ const TAMPERMONKEY_CODE = [
   "// ==/UserScript==",
   "console.log(1);",
 ].join("\n");
+
+// El editor se carga con lazy(): importado de antemano, llega en el primer respiro y no en medio de un test.
+beforeAll(async () => {
+  await import("@/ui/components/CodeMirrorEditor");
+});
 
 beforeEach(() => {
   installFakeChrome();
@@ -48,16 +54,17 @@ const onlyScript = (state: ToolkitState): UserScript => {
 const PATTERN_PLACEHOLDER = "https://*.midominio.com/*";
 
 describe("ScriptForm fields", () => {
-  it("edits name and description", () => {
+  it("edits name and description", async () => {
     const view = renderExpanded(userScriptWith());
 
     fireEvent.change(screen.getByDisplayValue("Mi script"), { target: { value: "Login" } });
     fireEvent.change(screen.getByLabelText("Descripcion"), { target: { value: "Rellena el form" } });
 
     expect(onlyScript(view.currentState())).toMatchObject({ name: "Login", description: "Rellena el form" });
+    await settleUpdates();
   });
 
-  it("changes when and where the script runs", () => {
+  it("changes when and where the script runs", async () => {
     const view = renderExpanded(userScriptWith());
 
     fireEvent.change(screen.getByLabelText("Momento"), { target: { value: "document_start" } });
@@ -69,15 +76,17 @@ describe("ScriptForm fields", () => {
       world: "USER_SCRIPT",
       allFrames: true,
     });
+    await settleUpdates();
   });
 
-  it("ignores select values outside the known options", () => {
+  it("ignores select values outside the known options", async () => {
     const view = renderExpanded(userScriptWith());
 
     fireEvent.change(screen.getByLabelText("Momento"), { target: { value: "never" } });
     fireEvent.change(screen.getByLabelText(/^Contexto/), { target: { value: "ISOLATED" } });
 
     expect(view.updateSpy).not.toHaveBeenCalled();
+    await settleUpdates();
   });
 
   it("edits the code and counts its lines", async () => {
@@ -93,7 +102,7 @@ describe("ScriptForm fields", () => {
 });
 
 describe("ScriptPatternsField", () => {
-  it("adds typed patterns, skipping duplicates, and clears the draft", () => {
+  it("adds typed patterns, skipping duplicates, and clears the draft", async () => {
     const view = renderExpanded(userScriptWith({ matches: ["https://a.test/*"] }));
 
     const addButton = screen.getByRole("button", { name: "Agregar" });
@@ -105,9 +114,10 @@ describe("ScriptPatternsField", () => {
 
     expect(onlyScript(view.currentState()).matches).toEqual(["https://a.test/*", "https://*.b.test/*"]);
     expect(screen.getByPlaceholderText(PATTERN_PLACEHOLDER)).toHaveProperty("value", "");
+    await settleUpdates();
   });
 
-  it("rejects an invalid pattern with a toast", () => {
+  it("rejects an invalid pattern with a toast", async () => {
     const view = renderExpanded(userScriptWith());
 
     fireEvent.change(screen.getByPlaceholderText(PATTERN_PLACEHOLDER), {
@@ -118,9 +128,10 @@ describe("ScriptPatternsField", () => {
     expect(screen.getByText("Patron invalido: usa https://dominio.com/*")).toBeTruthy();
     expect(onlyScript(view.currentState()).matches).toEqual([]);
     expect(screen.getByPlaceholderText(PATTERN_PLACEHOLDER)).toHaveProperty("value", "sin-esquema.test/*");
+    await settleUpdates();
   });
 
-  it("adds the active site and removes patterns", () => {
+  it("adds the active site and removes patterns", async () => {
     const view = renderExpanded(userScriptWith(), activeTabFor("https://app.test/x"));
 
     fireEvent.click(screen.getByRole("button", { name: "app.test" }));
@@ -128,17 +139,19 @@ describe("ScriptPatternsField", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Quitar https://app.test/*" }));
     expect(onlyScript(view.currentState()).matches).toEqual([]);
+    await settleUpdates();
   });
 
-  it("warns about stored patterns that are invalid", () => {
+  it("warns about stored patterns that are invalid", async () => {
     renderExpanded(userScriptWith({ matches: ["nope", "https://ok.test/*"] }));
 
     expect(screen.getByText(/Patrones invalidos \(se ignoran\): nope\./)).toBeTruthy();
+    await settleUpdates();
   });
 });
 
 describe("HeaderImportNotice", () => {
-  it("applies the Tampermonkey header without dropping existing patterns", () => {
+  it("applies the Tampermonkey header without dropping existing patterns", async () => {
     const view = renderExpanded(
       userScriptWith({ code: TAMPERMONKEY_CODE, matches: ["https://mine.test/*"], description: "vieja" }),
     );
@@ -156,9 +169,10 @@ describe("HeaderImportNotice", () => {
       runAt: "document_start",
     });
     expect(screen.queryByText(/Este script trae header de Tampermonkey/)).toBeNull();
+    await settleUpdates();
   });
 
-  it("keeps the current values for tags the header does not bring", () => {
+  it("keeps the current values for tags the header does not bring", async () => {
     const view = renderExpanded(
       userScriptWith({ code: "// ==UserScript==\n// @match https://site.test/*\n// ==/UserScript==" }),
     );
@@ -171,14 +185,16 @@ describe("HeaderImportNotice", () => {
       runAt: "document_idle",
       matches: ["https://site.test/*"],
     });
+    await settleUpdates();
   });
 
-  it("can be dismissed without changes", () => {
+  it("can be dismissed without changes", async () => {
     const view = renderExpanded(userScriptWith({ code: TAMPERMONKEY_CODE }));
 
     fireEvent.click(screen.getByRole("button", { name: "Ignorar" }));
 
     expect(screen.queryByText(/Este script trae header de Tampermonkey/)).toBeNull();
     expect(view.updateSpy).not.toHaveBeenCalled();
+    await settleUpdates();
   });
 });

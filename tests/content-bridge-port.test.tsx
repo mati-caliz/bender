@@ -42,6 +42,7 @@ afterAll(() => {
 });
 
 beforeEach(() => {
+  vi.stubGlobal("chrome", fakeChrome);
   received.length = 0;
   fakeChrome.runtime.sendMessage.mockClear();
 });

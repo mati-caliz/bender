@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DESIGN_PICKS_KEY } from "@/lib/constants";
 import { DesignView } from "@/ui/views/DesignView";
@@ -6,6 +6,7 @@ import { installFakeChrome, type FakeChrome } from "./support/fake-chrome";
 import { activeTabFor, renderWithToasts } from "./support/render-ui";
 import { installDesignPage, pick, sampleAudit, type DesignPage } from "./support/view-design-page";
 import { closestElement, installClipboard, inputOf } from "./support/view-dom";
+import { settleUpdates } from "./support/settle-updates";
 
 let fake: FakeChrome;
 let page: DesignPage;
@@ -61,6 +62,7 @@ describe("DesignView token cards", () => {
     expect(screen.getByText("14px · 16px — pesos 400 · 700")).toBeTruthy();
     fireEvent.click(screen.getByTitle("Copiar font-family"));
     expect(writeText).toHaveBeenCalledWith('"Inter", system-ui, sans-serif');
+    await settleUpdates();
   });
 
   it("lists root variables, with a swatch only for colors", async () => {
@@ -78,6 +80,7 @@ describe("DesignView token cards", () => {
       within(closestElement(variables.getByText("--brand"), ".token-row")).getByTitle("Copiar var()"),
     );
     expect(writeText).toHaveBeenCalledWith("var(--brand)");
+    await settleUpdates();
   });
 
   it("shows only shadows when the page has no radii", async () => {
@@ -126,6 +129,7 @@ describe("DesignView contrast card", () => {
     fireEvent.change(textInputWithValue("#000000"), { target: { value: "#cccccc" } });
     expect(screen.getByText("AA normal").className).toBe("badge warning");
     expect(screen.getByText("AA grande").className).toBe("badge warning");
+    await settleUpdates();
   });
 
   it("flags invalid colors and hides the copy buttons", async () => {
@@ -174,10 +178,13 @@ describe("DesignView saved picks", () => {
   it("shows picks saved from the page while the view is open", async () => {
     await renderAudited();
 
-    await fake.storage.local.set({
-      [DESIGN_PICKS_KEY]: [pick({ kind: "element", label: "button.primary", color: null })],
-    });
+    await act(() =>
+      fake.storage.local.set({
+        [DESIGN_PICKS_KEY]: [pick({ kind: "element", label: "button.primary", color: null })],
+      }),
+    );
 
     expect(await screen.findByText("button.primary")).toBeTruthy();
+    await settleUpdates();
   });
 });

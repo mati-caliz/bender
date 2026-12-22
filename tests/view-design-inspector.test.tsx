@@ -7,6 +7,7 @@ import { installFakeChrome, type FakeChrome } from "./support/fake-chrome";
 import { EMPTY_ACTIVE_TAB, activeTabFor, renderWithToasts } from "./support/render-ui";
 import { installDesignPage, sampleAudit, type DesignPage } from "./support/view-design-page";
 import { buttonOf, installClipboard } from "./support/view-dom";
+import { settleUpdates } from "./support/settle-updates";
 
 vi.mock(import("@/lib/download"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -100,7 +101,7 @@ describe("DesignView audit", () => {
     expect(screen.getByText("Inspector visual, regla y tokens de la pagina")).toBeTruthy();
   });
 
-  it("explains that only http(s) pages can be analyzed", () => {
+  it("explains that only http(s) pages can be analyzed", async () => {
     renderWithToasts(<DesignView activeTab={EMPTY_ACTIVE_TAB} />);
 
     expect(screen.getByText("Abri una pagina http(s) para analizar su diseño.")).toBeTruthy();
@@ -109,6 +110,7 @@ describe("DesignView audit", () => {
     expect(screen.getByText("Abri una pagina http(s) para analizar su diseño.")).toBeTruthy();
     expect(fake.scripting.executeScript).not.toHaveBeenCalled();
     expect(fake.tabs.sendMessage).not.toHaveBeenCalled();
+    await settleUpdates();
   });
 });
 

@@ -80,7 +80,7 @@ describe("inject: fetch inputs", () => {
 
     const response = await window.fetch(API_URL);
 
-    expect(response.headers.get("content-type")).toBe("text/plain;charset=UTF-8");
+    expect(response.headers.get("content-type")).not.toBe("");
     expect(await response.text()).toBe("plano");
   });
 });

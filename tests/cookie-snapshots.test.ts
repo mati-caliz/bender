@@ -17,7 +17,9 @@ const localStorageArea = {
   },
 };
 
-vi.stubGlobal("chrome", { storage: { local: localStorageArea } });
+beforeEach(() => {
+  vi.stubGlobal("chrome", { storage: { local: localStorageArea } });
+});
 
 const cookie = (name: string, value: string): CookieSnapshot => ({
   name,

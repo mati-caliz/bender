@@ -12,6 +12,7 @@ import {
   stateWithNetwork,
   type NetworkBackground,
 } from "./support/view-network-entries";
+import { settleUpdates } from "./support/settle-updates";
 
 vi.mock(import("@/lib/download"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -63,7 +64,7 @@ afterEach(() => {
 });
 
 describe("NetworkView capture switch", () => {
-  it("warns while capture is off and turns it on from the header switch", () => {
+  it("warns while capture is off and turns it on from the header switch", async () => {
     background.entries = [];
     const { currentState } = renderView({ enabled: false });
 
@@ -75,14 +76,16 @@ describe("NetworkView capture switch", () => {
     expect(currentState().network.enabled).toBe(true);
     expect(screen.queryByText(/La captura esta apagada/u)).toBeNull();
     expect(screen.getByText("Todavia no se capturo nada")).toBeTruthy();
+    await settleUpdates();
   });
 
-  it("persists the only-modified filter", () => {
+  it("persists the only-modified filter", async () => {
     const { currentState } = renderView();
 
     fireEvent.click(screen.getByLabelText("Solo modificadas"));
 
     expect(currentState().network.onlyModified).toBe(true);
+    await settleUpdates();
   });
 });
 

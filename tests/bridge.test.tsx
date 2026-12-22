@@ -28,24 +28,26 @@ const throwFrom = (filename: string, message = "algo reventó", lineno = 7): voi
 
 const scriptErrors = (): SentMessage[] => sent.filter((message) => message.type === "scripts/error");
 
-beforeAll(async () => {
-  vi.stubGlobal("chrome", {
-    storage: {
-      local: { get: () => Promise.resolve({}) },
-      onChanged: { addListener: () => undefined },
+const extensionApi = {
+  storage: {
+    local: { get: () => Promise.resolve({}) },
+    onChanged: { addListener: () => undefined },
+  },
+  runtime: {
+    sendMessage: (message: SentMessage) => {
+      sent.push(message);
+      return Promise.resolve(null);
     },
-    runtime: {
-      sendMessage: (message: SentMessage) => {
-        sent.push(message);
-        return Promise.resolve(null);
-      },
-    },
-  });
+  },
+};
 
+beforeAll(async () => {
+  vi.stubGlobal("chrome", extensionApi);
   await import("@/content/bridge");
 });
 
 beforeEach(() => {
+  vi.stubGlobal("chrome", extensionApi);
   sent.length = 0;
 });
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActiveTab } from "@/ui/hooks/useActiveTab";
 import { ScriptsView } from "@/ui/views/ScriptsView";
 import type { ToolkitState, UserScript } from "@/types";
-import { type FakeChrome, flushPromises, installFakeChrome } from "./support/fake-chrome";
+import { type FakeChrome, installFakeChrome } from "./support/fake-chrome";
 import { stateWith } from "./support/dnr-fixtures";
 import { EMPTY_ACTIVE_TAB, activeTabFor, renderStateful } from "./support/render-ui";
 import {
@@ -12,6 +12,7 @@ import {
   userScriptWith,
   userScriptsStatusWith,
 } from "./support/view-helpers";
+import { settleUpdates } from "./support/settle-updates";
 
 vi.mock("@/ui/components/CodeMirrorEditor", () => import("./support/view-code-editor-stub"));
 
@@ -43,12 +44,13 @@ const sentTypes = (): unknown[] => fakeChrome.runtime.sendMessage.mock.calls.map
 describe("ScriptsView status", () => {
   it("syncs userscripts and polls for runtime errors on mount", async () => {
     renderScripts();
-    await flushPromises();
+    await settleUpdates();
 
     expect(sentTypes()).toEqual(
       expect.arrayContaining([{ type: "userscripts/sync" }, { type: "scripts/errors" }]),
     );
     expect(screen.getByText("Todavia no hay scripts")).toBeTruthy();
+    await settleUpdates();
   });
 
   it("explains how to enable the userScripts API when it is missing", async () => {
@@ -70,7 +72,7 @@ describe("ScriptsView status", () => {
     });
 
     renderScripts([userScriptWith()]);
-    await flushPromises();
+    await settleUpdates();
 
     expect(screen.queryByText(/Chrome no expone/)).toBeNull();
     expect(screen.queryByText("error")).toBeNull();
@@ -102,7 +104,7 @@ describe("ScriptsView status", () => {
 });
 
 describe("ScriptsView list", () => {
-  it("creates a script from a template targeting the active site", () => {
+  it("creates a script from a template targeting the active site", async () => {
     const view = renderScripts([], activeTabFor("https://app.test/login"));
 
     fireEvent.click(screen.getByRole("button", { name: "Autocompletar login" }));
@@ -115,9 +117,10 @@ describe("ScriptsView list", () => {
     });
     expect(screen.getByDisplayValue("Autocompletar login")).toBeTruthy();
     expect(screen.getByText(/Los cambios se registran solos/)).toBeTruthy();
+    await settleUpdates();
   });
 
-  it("creates a CSS script without patterns when there is no active site", () => {
+  it("creates a CSS script without patterns when there is no active site", async () => {
     const view = renderScripts();
 
     fireEvent.click(screen.getByRole("button", { name: "Ocultar ruido" }));
@@ -128,9 +131,10 @@ describe("ScriptsView list", () => {
     expect(screen.getByText("sin patrones — no se ejecuta")).toBeTruthy();
     expect(screen.getByText("hoja de estilos")).toBeTruthy();
     expect(screen.getByDisplayValue("Mundo de la pagina")).toHaveProperty("disabled", true);
+    await settleUpdates();
   });
 
-  it("toggles, expands and deletes a script", () => {
+  it("toggles, expands and deletes a script", async () => {
     const view = renderScripts([userScriptWith({ matches: ["https://a.test/*", "https://b.test/*"] })]);
 
     expect(screen.getByText("https://a.test/*, https://b.test/*")).toBeTruthy();
@@ -145,6 +149,7 @@ describe("ScriptsView list", () => {
 
     fireEvent.click(screen.getByTitle("Eliminar script"));
     expect(view.currentState().userScripts).toEqual([]);
+    await settleUpdates();
   });
 
   it("marks scripts that failed at runtime and clears the errors", async () => {
@@ -173,8 +178,9 @@ describe("ScriptsView list", () => {
       "scripts/errors": () => Promise.resolve({ unexpected: true }),
     });
     renderScripts([userScriptWith()]);
-    await flushPromises();
+    await settleUpdates();
 
     expect(screen.queryByText("error")).toBeNull();
+    await settleUpdates();
   });
 });
