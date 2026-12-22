@@ -29,7 +29,13 @@ const DEFAULTS = {
   coverageExclude: [],
   env: {},
   database: undefined,
+  isolation: "modules",
 };
+
+// Medido el 2026-12-22 con las suites completas: recargar los módulos y compartir el entorno global da
+// el mismo resultado que un entorno nuevo por archivo y tarda 26 % menos en gastronova y 15 % en respondi.
+// Un paquete que roza el techo de memoria pide "full" en test.config.mjs: el entorno compartido junta más.
+const ISOLATION_FLAGS = { modules: "--isolate=modules", full: "--isolate" };
 
 export const toRelativeImport = (file) => (file.startsWith("./") ? file : `./${file}`);
 
@@ -54,18 +60,21 @@ export const testGroups = (config) => {
   return [
     {
       name: "node",
+      isolation: config.isolation,
       files: nodeTests.filter((file) => !isDatabaseTest(file)),
       environment: "node",
       preloads: config.sharedSetupFiles,
     },
     {
       name: "dom",
+      isolation: config.isolation,
       files: findTests(config, "tsx"),
       environment: "jsdom",
       preloads: [...config.sharedSetupFiles, ...config.domSetupFiles],
     },
     {
       name: "database",
+      isolation: config.isolation,
       files: nodeTests.filter(isDatabaseTest),
       environment: "node",
       preloads: config.sharedSetupFiles,
@@ -77,6 +86,7 @@ export const testGroups = (config) => {
 export const preloadsOf = (group) => [PRELOAD_FILE, ...group.preloads].map(toRelativeImport);
 
 export const groupArguments = (group, extraPreloads = []) => [
+  ISOLATION_FLAGS[group.isolation],
   `--timeout=${TEST_TIMEOUT_MS}`,
   `--environment=${group.environment}`,
   "--globals=vitest",

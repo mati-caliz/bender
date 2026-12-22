@@ -157,7 +157,7 @@ export class BunTestRunner {
     for (const group of groups) {
       nrOfTests += group.files.length;
       const result = await this.#run(group, {
-        flags: ["--isolate", "--bail"],
+        flags: ["--bail"],
         env,
         timeout: deadline - Date.now(),
       });
