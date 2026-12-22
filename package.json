@@ -6,11 +6,8 @@
   "packageManager": "bun@1.5.0",
   "type": "module",
   "scripts": {
-    "build": "bun run clean && bun run build:app && bun run build:content",
-    "build:app": "vite build",
-    "build:content": "bun scripts/build-content.mjs",
-    "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
-    "dev": "bun run --parallel dev:content dev:app",
+    "build": "bun scripts/build.mjs",
+    "dev": "bun scripts/build.mjs --watch",
     "icons": "python3 scripts/generate-icons.py public/icons",
     "lint": "bun lint --no-script",
     "screenshots": "powershell -ExecutionPolicy Bypass -File scripts/fit-screenshots.ps1",
@@ -28,9 +25,7 @@
     "knip": "knip --no-progress && knip --production --no-progress",
     "deps": "depcruise --config dependency-cruiser.standard.mjs src tests e2e scripts",
     "audit": "bun audit --audit-level high --prod",
-    "test:mutation": "timeout --signal=INT 3h stryker run",
-    "dev:content": "bun --watch scripts/build-content.mjs",
-    "dev:app": "vite build --watch"
+    "test:mutation": "timeout --signal=INT 3h stryker run"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -53,7 +48,6 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
     "bun": "1.5.0",
     "bun-types": "1.5.0",
     "dependency-cruiser": "^18.9.1",
@@ -61,8 +55,7 @@
     "istanbul-lib-instrument": "^6.0.3",
     "jsdom": "^31.3.0",
     "knip": "^6.57.0",
-    "typescript": "~6.0.3",
-    "vite": "^8.4.4"
+    "typescript": "~6.0.3"
   },
   "trustedDependencies": [
     "bun"
