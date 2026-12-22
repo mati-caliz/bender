@@ -32,8 +32,8 @@ La UI es la misma en el popup, el panel lateral y una pestaña completa: sólo c
 Necesita Chrome 120 o más nuevo con el modo desarrollador prendido (por `chrome.userScripts`).
 
 ```bash
-pnpm install
-pnpm build
+bun install
+bun run build
 ```
 
 En `chrome://extensions`: **Modo de desarrollador** → **Cargar descomprimida** → la carpeta
@@ -41,8 +41,8 @@ En `chrome://extensions`: **Modo de desarrollador** → **Cargar descomprimida**
 
 ## Desarrollo
 
-`pnpm dev` deja todo en watch. Los cambios de UI piden cerrar y abrir el popup; los del
-service worker, un click en ↻ en `chrome://extensions`. El gate es `pnpm verify`; los e2e de
+`bun run dev` deja todo en watch. Los cambios de UI piden cerrar y abrir el popup; los del
+service worker, un click en ↻ en `chrome://extensions`. El gate es `bun run verify`; los e2e de
 Playwright van aparte porque necesitan un Chrome.
 
 ## Documentación

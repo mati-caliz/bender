@@ -1,5 +1,9 @@
 # >>> estándar de calidad (quality/sync.sh): no editar a mano
-# bun test y bun lint con las reglas del estándar. El porqué de cada decisión está en infra/quality/README.md.
+# bun install, bun test y bun lint con las reglas del estándar. El porqué de cada decisión está en infra/quality/README.md.
+[install]
+linker = "isolated"
+minimumReleaseAge = 86400
+
 [test]
 unstubGlobals = true
 unstubEnvs = true

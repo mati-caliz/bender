@@ -31,7 +31,7 @@ const BROWSER_ENTRIES = existsSync(SERVICE_WORKER) ? [SERVICE_WORKER] : [];
 // aunque el front use una parte. Va sólo si el paquete los tiene: un ignore sin coincidencias es un aviso.
 const OPENAPI_GENERATED = "src/lib/api/generated";
 const GENERATED = existsSync(OPENAPI_GENERATED) ? [`${OPENAPI_GENERATED}/**`] : [];
-// Ese script corre `pnpm exec openapi-typescript` desde el front: la dependencia es del paquete
+// Ese script corre `bun run openapi-typescript` desde el front: la dependencia es del paquete
 // aunque ningún archivo suyo la importe.
 const GENERATOR_DEPENDENCIES = existsSync(OPENAPI_GENERATED) ? ["openapi-typescript"] : [];
 // QS-209: el gate corre knip también con --production, que no cuenta los tests como uso: un archivo o
@@ -109,28 +109,9 @@ const productionEntries = (directory = ".") =>
       )
     : [];
 
-// Un paquete que es raíz de un workspace de pnpm (atlas) corre knip una vez para todos: ahí el project
+// Un paquete que es raíz de un workspace (atlas) corre knip una vez para todos: ahí el project
 // va por workspace, no arriba, o knip avisa que el de arriba no lo usa nadie.
-const WORKSPACE_MANIFEST = "pnpm-workspace.yaml";
-const WORKSPACE_PACKAGE_LINE = /^\s+-\s+["']?([^"'\s]+)["']?\s*$/;
-const workspaceGlobs = () => {
-  if (!existsSync(WORKSPACE_MANIFEST)) {
-    return [];
-  }
-  const globs = [];
-  let inPackages = false;
-  for (const line of readFileSync(WORKSPACE_MANIFEST, "utf8").split("\n")) {
-    if (/^\S/.test(line)) {
-      inPackages = line.startsWith("packages:");
-      continue;
-    }
-    const match = inPackages ? WORKSPACE_PACKAGE_LINE.exec(line) : null;
-    if (match !== null) {
-      globs.push(match[1]);
-    }
-  }
-  return globs;
-};
+const workspaceGlobs = () => JSON.parse(readFileSync(PACKAGE_MANIFEST, "utf8")).workspaces ?? [];
 
 /**
  * productionEntry son entradas que en modo normal knip ya descubre (un script del package.json) pero que en
