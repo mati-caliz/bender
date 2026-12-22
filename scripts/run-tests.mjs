@@ -13,6 +13,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
+import { sharedFilesChanged } from "./test-changes.mjs";
 import { collectCoverage, prepareCoverage } from "./test-coverage.mjs";
 import { startTestDatabase } from "./test-database.mjs";
 
@@ -83,6 +84,8 @@ const run = (command, commandArguments, env) =>
     });
   });
 
+const preloadsOf = (group) => [PRELOAD_FILE, ...group.preloads].map(toRelativeImport);
+
 const bunArguments = (group, listFile, changed) => [
   "test",
   `--parallel=${TEST_WORKERS}`,
@@ -91,12 +94,13 @@ const bunArguments = (group, listFile, changed) => [
   "--globals=vitest",
   "--only-failures",
   "--pass-with-no-tests",
-  ...[PRELOAD_FILE, ...group.preloads].flatMap((file) => ["--preload", toRelativeImport(file)]),
+  ...preloadsOf(group).flatMap((file) => ["--preload", file]),
   ...(changed ? [CHANGED_FLAG] : []),
   `--files-from=${listFile}`,
 ];
 
-const runGroup = async (group, { workDirectory, changed, env }) => {
+const runGroup = async (group, { workDirectory, onlyChanged, env }) => {
+  const changed = onlyChanged && !sharedFilesChanged(preloadsOf(group), workDirectory);
   const listFile = path.join(workDirectory, `${group.name}.txt`);
   writeFileSync(listFile, group.files.map(toRelativeImport).join("\n"));
   const database = group.database === undefined ? undefined : await startTestDatabase(group.database);
@@ -149,7 +153,7 @@ try {
     process.stdout.write(`tests ${group.name}: ${group.files.length} archivos\n`);
     const exitCode = await runGroup(group, {
       workDirectory,
-      changed: flags.includes(CHANGED_FLAG),
+      onlyChanged: flags.includes(CHANGED_FLAG),
       env: { ...config.env, ...coverage?.env },
     });
     failed ||= exitCode !== 0;

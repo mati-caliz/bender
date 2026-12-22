@@ -32,7 +32,7 @@ const ALWAYS_EXCLUDED = [
   "src/test/**",
   "**/lib/api/generated/**",
   "**/node_modules/**",
-  "**/scripts/{check-coverage,check-route-js,compile-package,run-tests,test-coverage,test-database,test-preload}.mjs",
+  "**/scripts/{check-coverage,check-route-js,compile-package,run-tests,test-changes,test-coverage,test-database,test-preload}.mjs",
 ];
 
 export const COVERAGE_DIRECTORY_VARIABLE = "TEST_COVERAGE_DIRECTORY";
