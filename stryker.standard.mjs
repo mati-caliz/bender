@@ -9,8 +9,8 @@
 //
 // Qué se muta:
 // - MUTATION_FILES (separados por espacios o saltos de línea, cada uno archivo o archivo:inicio-fin):
-//   sólo esos, o sólo esas líneas, sin lo que vive en una carpeta de tests. Es la mutación de lo
-//   cambiado que corre validate-changes (QS-403).
+//   sólo esos, o sólo esas líneas, sin lo que vive en una carpeta de tests ni los *.fixture.ts. Es la
+//   mutación de lo cambiado que corre validate-changes (QS-403).
 // - Si no, la lista del repo (mutate) o, sin lista, la lógica con test propio: un .ts versionado que no
 //   es test ni declaración y que algún test importa, o que tiene un .test/.spec con su mismo camino
 //   (al lado, en tests/ o en src/__tests__/, las tres formas que usan los repos). Mutar código sin
@@ -35,7 +35,7 @@ const DRY_RUN_TIMEOUT_MINUTES = 20;
 const REPORT_DIR = "reports/mutation";
 const SHARD_LINES = 1500;
 const TYPESCRIPT_SOURCE = /\.tsx?$/;
-const NOT_LOGIC = /\.(test|spec)\.tsx?$|\.d\.ts$|\.stories\.tsx?$|\.config\.ts$/;
+const NOT_LOGIC = /\.(test|spec|fixtures?)\.tsx?$|\.d\.ts$|\.stories\.tsx?$|\.config\.ts$/;
 const TEST_FILE = /\.(test|spec)\.tsx?$/;
 const TEST_FOLDER = /(^|\/)(tests?|testing|__tests__)\//;
 const EVERY_TEST_FOLDER = /(^|\/)(tests?|testing|__tests__)\//g;
