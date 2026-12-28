@@ -1,5 +1,5 @@
 // Estándar de calidad compartido: lo genera `quality/sync.sh` con los umbrales de
-// `quality/coverage.conf` y no se edita en el repo. Lee el resumen que deja Vitest
+// `quality/coverage.conf` y no se edita en el repo. Lee el resumen que deja test-coverage.mjs
 // (`json-summary`) y exige el total y un piso por archivo, para que un módulo sin tests no
 // quede escondido detrás del promedio. Con carpetas como argumento, cada una cumple por
 // separado y lo que queda afuera se mide sin exigirse. Cada archivo debajo de la vara siguiente lista
@@ -10,7 +10,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { relative, sep } from "node:path";
 import process from "node:process";
 
-const STANDARD_COPIES = new Set([`scripts${sep}check-coverage.mjs`, `scripts${sep}check-route-js.mjs`]);
 const MIN_TOTAL = { lines: 90, branches: 80 };
 const MIN_PER_FILE = { lines: 70, branches: 60 };
 const NEXT_PER_FILE = { lines: 70, branches: 60 };
@@ -24,8 +23,7 @@ const summary = JSON.parse(readFileSync("coverage/coverage-summary.json", "utf8"
 const detail = existsSync(DETAIL_REPORT) ? JSON.parse(readFileSync(DETAIL_REPORT, "utf8")) : {};
 const files = Object.entries(summary)
   .filter(([name]) => name !== "total")
-  .map(([name, metrics]) => ({ name: relative(process.cwd(), name), path: name, metrics }))
-  .filter((file) => !STANDARD_COPIES.has(file.name));
+  .map(([name, metrics]) => ({ name: relative(process.cwd(), name), path: name, metrics }));
 
 const describeLines = (lines) => {
   const ranges = [];

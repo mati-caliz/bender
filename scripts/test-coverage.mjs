@@ -32,8 +32,13 @@ const ALWAYS_EXCLUDED = [
   "src/test/**",
   "**/lib/api/generated/**",
   "**/node_modules/**",
-  "**/scripts/{check-coverage,check-route-js,compile-executable,compile-next,compile-package,compile-server,run-tests,test-changes,test-coverage,test-database,test-preload}.mjs",
 ];
+
+// Las copias del estándar no se miden en cada repo. Se reconocen por su encabezado y no por una lista de
+// nombres: con la lista, cada script nuevo rompía la cobertura del paquete que mide scripts/.
+const STANDARD_COPY_HEADER = /^(?:#!.*\n)?\/\/ Estándar de calidad/;
+const isStandardCopy = (file) =>
+  file.endsWith(".mjs") && STANDARD_COPY_HEADER.test(readFileSync(file, "utf8"));
 
 export const COVERAGE_DIRECTORY_VARIABLE = "TEST_COVERAGE_DIRECTORY";
 export const COVERAGE_VARIABLE = "__coverage__";
@@ -83,7 +88,9 @@ export const saveHits = (directory, name, fileCoverages) => {
 export const prepareCoverage = (config, directory) => {
   const sources = globSync(config.coverageInclude, {
     exclude: [...ALWAYS_EXCLUDED, ...config.coverageExclude],
-  }).map((file) => path.resolve(file));
+  })
+    .filter((file) => !isStandardCopy(file))
+    .map((file) => path.resolve(file));
   writeFileSync(path.join(directory, SOURCES_FILE), JSON.stringify(sources));
   mkdirSync(path.join(directory, HITS_DIRECTORY), { recursive: true });
   return { directory, sources, env: { [COVERAGE_DIRECTORY_VARIABLE]: directory } };
