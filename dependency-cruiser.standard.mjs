@@ -6,7 +6,7 @@
 // se arregla igual, llevando el tipo compartido a un módulo propio. Los archivos sin uso no se miran.
 
 const GENERATED_DIRECTORIES =
-  "(^|/)(node_modules|dist|build|out|coverage|\\.next|\\.astro|\\.turbo|playwright-report|test-results)/";
+  "(^|/)(node_modules|dist|build|out|coverage|\\.next|\\.turbo|playwright-report|test-results)/";
 
 const dependencyCruiserConfig = {
   forbidden: [

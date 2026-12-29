@@ -22,7 +22,6 @@ ignorePatterns = [
   "release/",
   "coverage/",
   ".next/",
-  ".astro/",
   ".turbo/",
   "next-env.d.ts",
   "env.d.ts",
@@ -258,7 +257,7 @@ files = ["**/*.test.{ts,tsx,mts,cts}", "**/*.spec.{ts,tsx,mts,cts}", "**/test/**
 
 # La consola se escribe desde el logger del paquete o desde un script de línea de comandos.
 [[lint.overrides]]
-files = ["scripts/**", "**/src/lib/log.ts"]
+files = ["scripts/**", "**/scripts/*.mjs", "**/src/lib/log.ts"]
 rules = { "no-console" = "off" }
 
 [[lint.overrides]]
