@@ -3,8 +3,7 @@
 // dependency-cruiser.standard.mjs <carpetas>`): no hay configuración propia ni excepciones.
 //
 // Los ciclos cuentan aunque una de las flechas sea sólo de tipos: el diseño queda igual de enredado y
-// se arregla igual, llevando el tipo compartido a un módulo propio. Los archivos sin uso no se miran
-// acá: los encuentra knip.
+// se arregla igual, llevando el tipo compartido a un módulo propio. Los archivos sin uso no se miran.
 
 const GENERATED_DIRECTORIES =
   "(^|/)(node_modules|dist|build|out|coverage|\\.next|\\.astro|\\.turbo|playwright-report|test-results)/";

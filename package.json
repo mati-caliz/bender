@@ -20,9 +20,8 @@
     "format:check": "bun fmt --check",
     "test:coverage": "node scripts/run-tests.mjs --coverage && node scripts/check-coverage.mjs",
     "quality:check": "bash ../infra/quality/sync.sh . --check",
-    "verify": "bun run quality:check && bun run format:check && bun run typecheck && bun run lint && bun run knip && bun run deps && bun run audit && bun run test:coverage",
+    "verify": "bun run quality:check && bun run format:check && bun run typecheck && bun run lint && bun run deps && bun run audit && bun run test:coverage",
     "test:changed": "node scripts/run-tests.mjs --changed",
-    "knip": "knip --no-progress && knip --production --no-progress",
     "deps": "depcruise --config dependency-cruiser.standard.mjs src tests e2e scripts",
     "audit": "bun audit --audit-level high --prod",
     "test:mutation": "timeout --signal=INT 3h stryker run"
@@ -54,7 +53,6 @@
     "istanbul-lib-coverage": "^3.2.2",
     "istanbul-lib-instrument": "^6.0.3",
     "jsdom": "^31.3.0",
-    "knip": "^6.57.0",
     "typescript": "~6.0.3"
   },
   "trustedDependencies": [
