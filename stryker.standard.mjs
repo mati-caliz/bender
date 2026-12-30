@@ -182,6 +182,8 @@ const isEmptyHookDependencies = ({ node, parent }) =>
   parent.arguments.at(-1) === node &&
   HOOKS_WITH_DEPENDENCIES.has(calledName(parent.callee));
 
+// Bun no mira los tipos, así que Stryker no tiene que apagarlos: para hacerlo leía cada archivo del
+// paquete, 48 segundos y un aviso por cada bloque compilado de atlas (2026-12-30).
 const TEST_RUNNER = "bun";
 
 export const strykerPlugins = [
@@ -210,6 +212,7 @@ export function standardMutationConfig({ mutate } = {}) {
     mutate: files,
     concurrency: CONCURRENCY,
     coverageAnalysis: "perTest",
+    disableTypeChecks: false,
     ignoreStatic: true,
     ...incrementalOptions(incrementalName),
     dryRunTimeoutMinutes: DRY_RUN_TIMEOUT_MINUTES,
